@@ -1,0 +1,110 @@
+/* COMPONENTS: header, tab bar, buttons, forms, stamps, ticket, lists, empty states. */
+
+/* ---- Header ---- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  min-height: 3.5rem; padding-block: var(--space-2);
+  border-bottom: 2px solid var(--ink);
+}
+.brand {
+  font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.01em;
+  color: var(--ink); text-decoration: none; padding: 0 var(--space-1);
+  display: inline-flex; align-items: center; min-height: var(--tap);
+  background: linear-gradient(transparent 62%, var(--marker) 62% 90%, transparent 90%); /* highlighter pen under the wordmark */
+}
+.topbar__user { display: flex; align-items: center; gap: var(--space-3); }
+.topbar__name { display: none; color: var(--pencil); font-size: var(--text-sm); }
+@media (min-width: 30rem) { .topbar__name { display: inline; } }
+
+/* ---- Tab bar: planner tab dividers. Fixed to the bottom on phones, under the header on wide screens ---- */
+.tabbar {
+  position: fixed; inset: auto 0 0 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  max-width: var(--page-width); margin-inline: auto;
+  background: var(--tab); border-top: 2px solid var(--ink);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.tabbar a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 3.5rem; padding: var(--space-2) var(--space-1);
+  color: var(--ink); text-decoration: none; font-size: 0.75rem; font-weight: 500;
+}
+.tabbar a[aria-current="page"] { background: var(--paper); font-weight: 700; box-shadow: inset 0 3px 0 var(--red); }
+.tabbar svg { width: 1.5rem; height: 1.5rem; }
+@media (min-width: 40rem) {
+  .tabbar { position: static; width: 100%; margin-inline: 0; border-top: 0; border-bottom: 2px solid var(--ink); max-width: none; }
+  .tabbar a { flex-direction: row; gap: var(--space-2); font-size: var(--text-sm); min-height: var(--tap); }
+}
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--tap); padding: 0 var(--space-5);
+  background: var(--ink); color: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius);
+  font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 0.12s;
+}
+.btn:hover { background: #313f63; }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { cursor: progress; opacity: 0.7; }
+.btn--ghost { background: transparent; color: var(--ink); }
+.btn--ghost:hover { background: var(--paper-raised); }
+.btn--block { width: 100%; }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* ---- Forms ---- */
+.panel { background: var(--paper-raised); border: 1px solid var(--border); border-top: 2px solid var(--ink); border-radius: var(--radius); padding: var(--space-5) var(--space-4); }
+.stack > * + * { margin-top: var(--space-4); }
+.field { display: flex; flex-direction: column; gap: var(--space-1); }
+.field__label { font-weight: 600; }
+.field__hint { color: var(--pencil); font-size: var(--text-sm); }
+.field__error, .form-error { color: var(--red); font-weight: 500; font-size: var(--text-sm); margin: 0; }
+.form-error { padding: var(--space-3); border: 1.5px solid var(--red); border-radius: var(--radius); background: var(--paper-raised); }
+.input {
+  width: 100%; min-height: var(--tap); padding: 0 var(--space-3);
+  background: var(--paper-raised); border: 1.5px solid var(--line-strong); border-radius: var(--radius);
+}
+.input[aria-invalid="true"] { border-color: var(--red); border-width: 2px; }
+.input--code { text-transform: uppercase; letter-spacing: 0.14em; font-weight: 600; }
+
+/* ---- Stamps: item types and roles. Text is always present, so colour is never the only signal ---- */
+.stamp {
+  display: inline-block; padding: 0 var(--space-2); line-height: 1.5rem;
+  border: 1.5px solid currentColor; border-radius: 2px;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+.stamp--deadline { color: var(--red); }
+.stamp--notice { color: var(--blue); }
+.stamp--study { color: var(--sage); }
+.stamp--ink { color: var(--ink); }
+.stamp--tilt { transform: rotate(-2deg); } /* used sparingly: a hand-stamped look is charming on a few items and messy on thirty */
+
+/* ---- Section titles read like a diary date heading ---- */
+.section { margin-top: var(--space-6); }
+.section__title { border-bottom: 1.5px solid var(--ink); padding-bottom: var(--space-1); display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.section__title span { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); color: var(--pencil); }
+
+/* ---- Rows (lists of classes, members) ---- */
+.entries { list-style: none; margin: 0; padding: 0; background: var(--paper-raised); border: 1px solid var(--border); border-radius: var(--radius); }
+.entries li + li { border-top: 1px solid var(--border); }
+.entry {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  min-height: 3.5rem; padding: var(--space-2) var(--space-4);
+}
+a.entry { color: var(--ink); text-decoration: none; }
+a.entry:hover { background: #f1eadb; }
+.entry__name { font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); overflow-wrap: anywhere; }
+
+/* ---- Invite ticket ---- */
+.ticket { background: var(--paper-raised); border: 2px dashed var(--ink); border-radius: var(--radius); padding: var(--space-5) var(--space-4); }
+.ticket__code { font-size: clamp(1.75rem, 1.2rem + 3vw, 2.5rem); font-weight: 600; letter-spacing: 0.16em; font-variant-numeric: tabular-nums; margin: var(--space-2) 0 var(--space-4); }
+
+/* ---- Empty states: an invitation, not an apology ---- */
+.empty { border: 1.5px dashed var(--line-strong); border-radius: var(--radius); padding: var(--space-5) var(--space-4); background: var(--paper-raised); }
+.empty h2 { margin-bottom: var(--space-2); }
+.empty .stamps { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+
+/* ---- Landing: the three kinds of message ---- */
+.kinds { list-style: none; margin: 0; padding: 0; }
+.kinds li { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--space-3); align-items: start; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.kinds .stamp { justify-self: start; margin-top: 2px; }
+.back-link { display: inline-flex; align-items: center; min-height: var(--tap); }

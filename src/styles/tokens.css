@@ -1,0 +1,47 @@
+/* DESIGN TOKENS: every colour, size and font used by the app lives here, so the whole look can be changed in one file.
+   Contrast ratios (WCAG, measured) are noted beside the colours used for text. */
+:root {
+  /* Surfaces */
+  --desk: #e9e1cf;          /* behind the page on wide screens */
+  --paper: #f6f0e4;         /* the page */
+  --paper-raised: #fbf8f1;  /* panels, inputs and anything holding dense text (solid, so ruled lines never run behind words) */
+  --tab: #ddd2b8;           /* inactive planner tab */
+  --rule: #eae1cc;          /* faint ruled lines, page background only */
+  --border: #d9cfbb;        /* decorative hairlines */
+  --line-strong: #7d7762;   /* input borders: 3.95:1 on paper, passes the 3:1 rule for controls */
+
+  /* Ink and pen colours (contrast on paper) */
+  --ink: #1f2a44;           /* 12.6:1 */
+  --pencil: #5f5e58;        /* 5.7:1, secondary text */
+  --red: #b03a26;           /* 5.3:1, margin red / deadline (darkened from the sketch's #c8452f, which was 4.26 and failed) */
+  --blue: #2f5da8;          /* 5.7:1, notice / focus ring */
+  --sage: #3f6b50;          /* 5.4:1, study material (darkened from #4f7a5f, which was 4.32 and failed) */
+  --marker: #f4c84a;        /* highlighter. Ink on it is 9.0:1 */
+
+  /* Fonts (self-hosted through the @fontsource-variable packages) */
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-body: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Type scale */
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: clamp(1.5rem, 1.25rem + 1.2vw, 1.875rem);
+  --text-2xl: clamp(2rem, 1.5rem + 2.6vw, 3rem);
+
+  /* Spacing, shape, layout */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --space-7: 3.5rem;
+  --tap: 2.75rem;           /* 44px minimum touch target */
+  --radius: 3px;
+  --page-width: 42rem;
+  --margin-x: 0.75rem;      /* position of the red margin line: narrow on phones (the review fix)... */
+}
+@media (min-width: 40rem) {
+  :root { --margin-x: 1.75rem; } /* ...roomier on larger screens */
+}

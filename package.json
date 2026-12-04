@@ -1,0 +1,23 @@
+{
+  "name": "sorted",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Sorted: a shared semester planner for university students",
+  "engines": { "node": "26.x" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "jose": "^6.2.19",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  }
+}
