@@ -108,3 +108,75 @@ a.entry:hover { background: #f1eadb; }
 .kinds li { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--space-3); align-items: start; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
 .kinds .stamp { justify-self: start; margin-top: 2px; }
 .back-link { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+/* =====================================================================
+   STEP 3: courses, items, the paste-and-confirm form, the persistent Add button
+   ===================================================================== */
+
+/* base.css resets button and input fonts only; do the same for the new controls */
+textarea, select { font: inherit; color: inherit; }
+.textarea { min-height: 8rem; padding: var(--space-3); line-height: 1.5; resize: vertical; }
+select.input { padding-right: var(--space-2); }
+
+/* Persistent "Add item" button: fixed above the phone tab bar, bottom-right of the page, 48px tall (rule: at least 44px) */
+.fab-wrap {
+  position: fixed; z-index: 4; inset: auto 0 calc(3.5rem + env(safe-area-inset-bottom, 0px)) 0;
+  max-width: var(--page-width); margin-inline: auto; padding: 0 var(--space-4) var(--space-3);
+  display: flex; justify-content: flex-end; pointer-events: none; /* only the button itself catches taps */
+}
+.fab { pointer-events: auto; min-height: 3rem; padding: 0 var(--space-5); border-radius: 999px; box-shadow: 0 2px 0 var(--ink), 0 6px 14px rgba(31, 42, 68, 0.28); }
+.fab svg { width: 1.25rem; height: 1.25rem; }
+@media (min-width: 40rem) { .fab-wrap { bottom: 0; } } /* the tab bar moves to the top on wide screens */
+/* keep the last item clear of the floating button (these come after base.css, so they win) */
+.main--tabs { padding-bottom: calc(var(--space-7) + 3.5rem + 3.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 40rem) { .main--tabs { padding-bottom: calc(var(--space-7) + 3.5rem); } }
+
+/* Course rows: name with a small line of counts underneath */
+.entry__text { display: flex; flex-direction: column; min-width: 0; }
+.entry__meta { font-size: var(--text-sm); color: var(--pencil); }
+
+/* Item type picker: three big tappable rows */
+.choices { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.choices legend { padding: 0; margin-bottom: var(--space-2); }
+.choice {
+  display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap);
+  padding: var(--space-2) var(--space-3); background: var(--paper-raised);
+  border: 1.5px solid var(--line-strong); border-radius: var(--radius); cursor: pointer;
+}
+.choice:has(input:checked) { border-color: var(--ink); border-width: 2px; box-shadow: inset 4px 0 0 var(--marker); }
+.choice:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+.choice input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--ink); }
+.choice__text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.choice__text small { color: var(--pencil); font-size: var(--text-sm); }
+
+/* The date suggestion: a highlighter bar down the side says "this is a suggestion, check it" */
+.suggest { background: var(--paper-raised); border: 1px solid var(--border); border-left: 6px solid var(--marker); border-radius: var(--radius); padding: var(--space-4); }
+.suggest > * + * { margin-top: var(--space-3); }
+.suggest__title { font-size: var(--text-base); margin: 0; }
+.suggest__list { list-style: none; margin: 0; padding: 0; }
+.suggest__item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) 0; }
+.suggest__item + .suggest__item { border-top: 1px solid var(--border); }
+.suggest__item p { margin: 0; }
+.suggest__when { font-weight: 600; }
+.suggest__from { font-size: var(--text-sm); overflow-wrap: anywhere; }
+.suggest__ok { color: var(--sage); font-weight: 700; min-height: var(--tap); display: inline-flex; align-items: center; }
+
+/* Date and time side by side when there is room */
+.field-pair { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+@media (min-width: 30rem) { .field-pair { grid-template-columns: 3fr 2fr; } }
+.readback { margin: 0; padding: var(--space-2) var(--space-3); background: var(--paper); border-left: 4px solid var(--sage); }
+
+/* Section titles that hold a stamp: .section__title span (above) styles the count, so give stamps their own colours back */
+.section__title .stamp { font-family: var(--font-body); font-size: 0.75rem; font-weight: 700; }
+.section__title .stamp--deadline { color: var(--red); }
+.section__title .stamp--notice { color: var(--blue); }
+.section__title .stamp--study { color: var(--sage); }
+
+/* Items inside a course */
+.item { padding: var(--space-3) var(--space-4); }
+.item__title { font-size: var(--text-lg); margin: 0 0 var(--space-1); overflow-wrap: anywhere; }
+.item__when { margin: 0 0 var(--space-1); font-weight: 600; color: var(--red); }
+.item__body { margin: var(--space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.item__meta { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--pencil); }
+.item__link { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; overflow-wrap: anywhere; }
+.item__more summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; color: var(--blue); font-weight: 600; }
