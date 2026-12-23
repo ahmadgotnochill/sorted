@@ -14,7 +14,8 @@ Sorted is a shared semester planner for university students. Class messages (dea
 | 3 | Courses inside a class space; create items (Deadline / Announcement / Study Material, link or text note) with the paste-and-confirm flow and chrono-node date detection; persistent "Add item" button | Done (see section 8 for what was and was not tested) |
 | 4 | Unified timeline (filter by type and course); any member confirms (one tap) or corrects an item, with the edit recorded; "confirmed by N" on every item, unconfirmed items highlighted | Done. **Needs `supabase/step4.sql` run once** (see sections 6 and 8) |
 | 5 | Workload view: a heat strip of weeks across all courses, heavy weeks (3+ deadlines) circled, tap a week to see its items by course | Built; no SQL. **`next build` and the live site still to be checked** (see section 8) |
-| next | Personal (private) events; study-material library | Not started |
+| 6 | Announcements feed (Notices tab); per-course study-material list with All / Links / Text notes | Built; live site not yet checked |
+| 7 | Private events, visible only to their owner | Built; no SQL; live site not yet checked |
 | next | Email reminders: GitHub Actions schedule, secret-protected route, Brevo, keep-alive | Not started |
 
 The order of the "next" rows follows the proposal; renumber them to match your own plan.
@@ -65,6 +66,16 @@ Carry-overs from the UI/UX review: the persistent "Add item" button and the past
 | The strip **wraps** onto several rows instead of scrolling sideways | The whole semester is visible at once on a 360px phone and every week stays at least 44px wide. |
 | Heavy weeks are shown three ways: highlighter fill, dark border and a red pen circle (plus the number) | Colour is never the only signal; screen readers hear "heavy week". |
 | No chart library | CSS grid for the strip and one inline SVG path for the circle. Real `<button>` elements give keyboard and screen-reader support for free. |
+
+Steps 6 and 7:
+
+| Decision | Reason |
+|---|---|
+| Feed and material list reuse `items` and `ItemCard` | No new types or tables. An item with both a link and a note appears under both filters. |
+| Private events belong to a **user**, not a class | A shift is the same in every class; the `personal_events` table (step 1) already works this way. |
+| All `personal_events` queries live in `lib/personal.js`, filtered by the session's user id | One place to check. The secret key bypasses RLS, so this filter is the protection against other members (a test fails if another file queries the table). |
+| Private events are hidden when a timeline filter is on; finished ones leave the timeline | They have no type or course. They stay on "My private events" until deleted. |
+| An end time earlier than the start means next day | Covers overnight shifts. |
 
 ## 4. Architecture
 
@@ -131,6 +142,8 @@ src/components               Header, TabBar, Field, forms, ShareInvite, Stamp, I
 src/styles                   tokens.css (all design values), base.css (layout), components.css
 tests/                       node:test unit tests (npm test)
 ```
+
+Added in steps 6 and 7: `lib/personal.js`, `lib/material.js`, `actions/personal.js`, `PersonalForm`, `PersonalCard`, pages `[classId]/announcements`, `[classId]/personal`, `[classId]/courses/[courseId]/material`, `tests/personal.test.mjs`.
 
 ## 6. Data model
 `profiles` (1:1 with Supabase Auth users) -> `class_members` (many-to-many, composite primary key, role admin|member) <- `class_spaces` (unique invite_code).
@@ -219,7 +232,13 @@ Step 1-2 testing, kept for reference. NOT tested at that time (needs your accoun
 16. Confirmations are cleared on every correction even for a trivial one (a typo in the title), so classmates may be asked to confirm again. A deliberate, simple rule.
 17. **Step 5 limits:** there are no real semester dates, so empty weeks before the class started using the app may show, and an old class space used for a second semester would still show last semester (up to a year). Every deadline counts as 1, whether it is a small quiz or a final exam. Deadlines older than 26 weeks or beyond the 52-week window are only counted in a line under the strip. The chosen week is forgotten when you leave the page (it goes back to this week). Like the timeline, at most 500 deadlines are loaded.
 
+18. **Steps 6-7 limits:** private events cannot be edited (delete and add again), do not repeat weekly, and at most 500 are loaded. The privacy test uses an in-memory stand-in database, so it proves our query logic, not real Supabase; do the two-account check on the live site.
+
 ## 10. Viva cheat sheet
+- **How are private events kept private?** The page and actions call `requireMember()`, take the user id from the signed cookie, and every query filters on it. RLS with no policies blocks the public API.
+- **Does RLS alone stop another member?** No. Our server uses the secret key, which bypasses RLS, so the `user_id` filter in `lib/personal.js` is what does it.
+- **Can someone delete my event by guessing its id?** No: delete needs both the id and their own user id to match.
+- **Why are they not in workload counts?** Workload only loads class `items`; private events are a different table.
 - **Why Supabase if you use your own cookie?** Supabase gives us a hosted database and a proper password system (hashing, reset support later). We use it to check the password once; the cookie then proves identity.
 - **If the secret key bypasses RLS, why enable RLS?** Defence in depth. If the public key leaked or someone called the API directly, RLS with no policies returns nothing.
 - **How do you stop one class reading another's data?** Every class page/action calls `requireMember(classId)`, which looks for the (user, class) pair and 404s otherwise.
@@ -253,6 +272,7 @@ Step 1-2 testing, kept for reference. NOT tested at that time (needs your accoun
 - **What would you improve first?** Delete and undo for items, semester dates and task weights for the workload view, reminders, and a real usability test of the paste flow with classmates.
 
 ## 11. Changelog
+- **v0.7 (steps 6-7):** Notices tab (announcements, newest first); per-course study-material list with link/note filter; private events (add, delete, shown in own timeline with a distinct style, never in workload). 8 new tests (91 total). No SQL, no new dependencies.
 - **v0.5.1:** fixed the workload strip ending at the current week when a class had a very old deadline (or nothing left due): old deadlines no longer stretch the strip backwards, and at least 8 weeks ahead are always shown.
 - **v0.5 (step 5):** Workload view replaces the placeholder tab: wrapping heat strip of weeks across all courses, heavy weeks circled, current week marked "Now", past weeks muted, tap a week for its deadlines grouped by course with confirmation state and one-tap confirm; a sentence saying when the next heavy week is; empty states. New `lib/workload.js`, `WorkloadView`, two heat colour tokens, 15 unit tests (83 total). No database changes, no new dependencies.
 - **v0.4 (step 4):** unified timeline (deadlines by day in the viewer's time zone, notices and study material newest first, past deadlines collapsed; filter by type and course through the address); item detail page; one-tap confirm; correct an item with a recorded history (before/after, who, when, note); "Confirmed by N" and highlighted unconfirmed items on the timeline, course page and detail page; revision-based protection against simultaneous edits; new SQL (`step4.sql`: `revision`, `last_edited_by`, `item_edits`, `confirm_item`, `correct_item`); shared `ItemCard`; 25 new unit tests (68 total); tested on a real PostgreSQL + PostgREST for the first time.

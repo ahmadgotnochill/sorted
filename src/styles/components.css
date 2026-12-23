@@ -19,7 +19,7 @@
 /* ---- Tab bar: planner tab dividers. Fixed to the bottom on phones, under the header on wide screens ---- */
 .tabbar {
   position: fixed; inset: auto 0 0 0; z-index: 5;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   max-width: var(--page-width); margin-inline: auto;
   background: var(--tab); border-top: 2px solid var(--ink);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -284,3 +284,6 @@ select.input { padding-right: var(--space-2); }
 .due-title { display: flex; align-items: center; min-height: var(--tap); line-height: 1.25; font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); color: var(--ink); overflow-wrap: anywhere; }
 .due-passed { font-weight: 500; color: var(--pencil); }
 .item .due-title + .trust { margin-top: var(--space-1); }
+
+/* Private events: deliberately unlike class items */
+.item--private { background: var(--desk); border-left: 6px dashed var(--ink); }

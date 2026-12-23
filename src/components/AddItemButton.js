@@ -9,7 +9,7 @@ export default function AddItemButton({ classId }) {
   const pathname = usePathname();
   const addHref = `/spaces/${classId}/add`;
   if (pathname === addHref) return null;
-  const course = pathname.match(/\/courses\/([0-9a-f-]{36})$/i)?.[1];
+  const course = pathname.match(/\/courses\/([0-9a-f-]{36})(?:\/material)?$/i)?.[1];
   return (
     <div className="fab-wrap">
       <Link href={course ? `${addHref}?course=${course}` : addHref} className="btn fab">

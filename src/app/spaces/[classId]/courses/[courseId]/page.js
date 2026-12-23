@@ -25,6 +25,7 @@ export default async function CoursePage({ params }) {
       <Link href={`/spaces/${classId}/courses`} className="back-link">All courses</Link>
       <h1>{course.name}</h1>
       {course.code && <p className="muted">{course.code}</p>}
+      <p><Link href={`/spaces/${classId}/courses/${courseId}/material`} className="btn btn--ghost">Study material list</Link></p>
       {items.length === 0 && (
         <div className="empty">
           <h2>Nothing here yet</h2>

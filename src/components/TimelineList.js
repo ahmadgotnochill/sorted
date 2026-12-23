@@ -2,21 +2,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import ItemCard from "./ItemCard";
+import PersonalCard from "./PersonalCard";
 import { buildTimeline } from "@/lib/timeline";
 
 // Which day a deadline falls on, and whether it has already passed, depends on the VIEWER's clock and time zone.
 // The server runs on UTC and can't know them, so the grouping happens here, in the browser, after the page loads.
 // (Rendering it on the server too would show different text from the browser and React would complain.)
-export default function TimelineList({ items, viewerId, classId, filtered, clearHref }) {
+export default function TimelineList({ items, viewerId, classId, filtered, clearHref, events }) {
   const [view, setView] = useState(null);
-  useEffect(() => setView(buildTimeline(items, { now: new Date() })), [items]);
+  useEffect(() => setView(buildTimeline(items, { now: new Date(), events })), [items, events]);
 
   if (!view) return <p className="muted" aria-busy="true">Building your timeline…</p>;
 
-  const card = (i) => <ItemCard key={i.id} item={i} viewerId={viewerId} classId={classId} />;
-  const deadlineCount = view.upcoming.reduce((n, d) => n + d.items.length, 0);
+  const card = (i) => i.type === "private" ? <PersonalCard key={i.id} event={i} /> : <ItemCard key={i.id} item={i} viewerId={viewerId} classId={classId} />;
+  const deadlineCount = view.upcoming.reduce((n, d) => n + d.items.filter((i) => i.type === "deadline").length, 0);
 
-  if (items.length === 0) {
+  if (items.length === 0 && view.upcoming.length === 0) {
     return filtered ? (
       <div className="empty">
         <h2>Nothing matches these filters</h2>

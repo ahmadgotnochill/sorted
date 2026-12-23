@@ -48,17 +48,21 @@ const newestFirst = (a, b) => new Date(b.created_at) - new Date(a.created_at) ||
  *   upcoming: deadlines not yet due, soonest first, grouped by day  -> [{ key, label, items }]
  *   past:     deadlines already due, most recent first
  *   posted:   announcements and study material, newest first (they have no due date, so "when posted" orders them)
+ * `events` are the viewer's private events: merged into upcoming by start time (finished ones are left out).
  * `now` and `tz` are injectable so tests are deterministic.
  */
-export function buildTimeline(items, { now = new Date(), tz } = {}) {
+export function buildTimeline(items, { now = new Date(), tz, events = [] } = {}) {
   const deadlines = items.filter((i) => i.type === "deadline" && i.due_at);
   const posted = items.filter((i) => !(i.type === "deadline" && i.due_at)).sort(newestFirst);
   const upcomingItems = deadlines.filter((i) => new Date(i.due_at) >= now).sort(byDue);
   const past = deadlines.filter((i) => new Date(i.due_at) < now).sort((a, b) => byDue(b, a));
 
+  const mine = events
+    .filter((e) => new Date(e.ends_at ?? e.starts_at) >= now)
+    .map((e) => ({ ...e, type: "private", due_at: e.starts_at }));
   const todayKey = localDayKey(now.toISOString(), tz);
   const upcoming = [];
-  for (const item of upcomingItems) {
+  for (const item of [...upcomingItems, ...mine].sort(byDue)) {
     const key = localDayKey(item.due_at, tz);
     const last = upcoming[upcoming.length - 1];
     if (last && last.key === key) last.items.push(item);
