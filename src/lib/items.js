@@ -46,6 +46,15 @@ export function wallTimeToUtc(date, time, tz) {
   return new Date(guess);
 }
 
+/** The reverse of wallTimeToUtc: an exact moment -> the date and time on the clock in a zone. Used to prefill the correction form. */
+export function isoToWall(iso, tz) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  }).formatToParts(new Date(iso));
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
 /* ---------- Dates for display ---------- */
 
 /** "2026-12-11" is a real calendar date (rejects 2026-02-30). */

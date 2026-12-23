@@ -1,11 +1,9 @@
 import Stamp from "./Stamp";
-import LocalTime from "./LocalTime";
+import ItemCard from "./ItemCard";
 import { ITEM_TYPES } from "@/lib/itemTypes";
-import { safeUrl } from "@/lib/items";
 
-// Shows a course's items grouped by type. React escapes every string, so a title like "<script>" is shown as text.
-// Links are checked again with safeUrl() so an unsafe (non-http) link can never become a clickable href.
-export default function ItemList({ items }) {
+// A course's items grouped by type (the course page). Each item is an ItemCard.
+export default function ItemList({ items, viewerId, classId }) {
   return ITEM_TYPES.map((t) => {
     const group = items.filter((i) => i.type === t.value);
     if (t.value === "deadline") group.sort((a, b) => new Date(a.due_at) - new Date(b.due_at)); // soonest first
@@ -19,26 +17,7 @@ export default function ItemList({ items }) {
           <p className="muted">Nothing here yet.</p>
         ) : (
           <ul className="entries">
-            {group.map((i) => {
-              const link = i.type === "material" ? safeUrl(i.url) : null;
-              return (
-                <li key={i.id} className="item">
-                  <h3 className="item__title">{i.title}</h3>
-                  {i.type === "deadline" && i.due_at && (
-                    <p className="item__when">Due <LocalTime iso={i.due_at} dateOnly={!i.due_has_time} /></p>
-                  )}
-                  {link && (
-                    <a className="item__link" href={link.href} target="_blank" rel="noopener noreferrer">
-                      Open {link.hostname.replace(/^www\./, "")}
-                    </a>
-                  )}
-                  {i.body && (i.type === "announcement"
-                    ? <p className="item__body">{i.body}</p>
-                    : <details className="item__more"><summary>Show message</summary><p className="item__body">{i.body}</p></details>)}
-                  <p className="item__meta">Added by {i.profiles?.display_name ?? "a classmate"}, <LocalTime iso={i.created_at} dateOnly /></p>
-                </li>
-              );
-            })}
+            {group.map((i) => <ItemCard key={i.id} item={i} viewerId={viewerId} classId={classId} showCourse={false} />)}
           </ul>
         )}
       </section>

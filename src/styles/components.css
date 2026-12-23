@@ -180,3 +180,57 @@ select.input { padding-right: var(--space-2); }
 .item__meta { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--pencil); }
 .item__link { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; overflow-wrap: anywhere; }
 .item__more summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; color: var(--blue); font-weight: 600; }
+
+/* =====================================================================
+   STEP 4: timeline, filters, confirm / correct, change history
+   ===================================================================== */
+
+/* Filter chips: links that look like buttons. The chosen one is filled in (not colour alone: it is also bold and marked aria-current). */
+.filters { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-3) 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip {
+  display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-4);
+  border: 1.5px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink);
+  font-weight: 500; text-decoration: none; overflow-wrap: anywhere;
+}
+.chip:hover { background: var(--paper-raised); }
+.chip[aria-current="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
+
+/* Timeline day headings */
+.day { margin-top: var(--space-4); }
+.day__title { font-size: var(--text-base); margin: 0 0 var(--space-2); }
+.past > summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; font-weight: 600; color: var(--blue); }
+.past[open] > summary { margin-bottom: var(--space-2); }
+
+/* Item header line: type stamp + which course */
+.item__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.item__course { font-size: var(--text-sm); color: var(--pencil); font-weight: 600; }
+
+/* An item nobody has confirmed gets the highlighter bar down its side (same marker motif as the date suggestion) */
+.item--unconfirmed { box-shadow: inset 6px 0 0 var(--marker); }
+
+/* Confirmed by N / Nobody has confirmed this yet */
+.trust { margin-top: var(--space-3); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.trust__state { margin: 0; display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; }
+.trust__state svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.trust__state--ok { color: var(--sage); }
+.trust__state--none { color: var(--ink); background: var(--marker); padding: 2px var(--space-3) 2px var(--space-2); border-radius: var(--radius); }
+.trust__note { margin: 0; color: var(--pencil); font-size: var(--text-sm); }
+.confirm { display: flex; flex-direction: column; gap: var(--space-1); }
+
+.item__edited { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--pencil); }
+.item__edited a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.item__open { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+
+/* Success banner and change history */
+.banner { margin: var(--space-3) 0; padding: var(--space-3); border: 1.5px solid var(--sage); border-left-width: 6px; border-radius: var(--radius); background: var(--paper-raised); color: var(--ink); font-weight: 500; }
+.changelog { list-style: none; margin: 0; padding: 0; }
+.changelog__entry { padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.changelog__entry p { margin: 0; }
+.changelog__note { color: var(--pencil); margin-top: var(--space-1) !important; }
+.changelog__changes { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.changelog__changes li { padding: var(--space-1) 0; overflow-wrap: anywhere; }
+.changelog__label { font-weight: 700; }
+.change__text { font-style: normal; }
+.change__text::before { content: "\201C"; }
+.change__text::after { content: "\201D"; }
