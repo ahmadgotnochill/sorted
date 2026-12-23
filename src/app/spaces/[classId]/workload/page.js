@@ -1,13 +1,18 @@
 import { requireMember } from "@/lib/permissions";
-import ComingSoon from "@/components/ComingSoon";
+import { loadItems } from "@/lib/itemQueries";
+import WorkloadView from "@/components/WorkloadView";
 
 export const metadata = { title: "Workload" };
 
 export default async function WorkloadPage({ params }) {
-  await requireMember((await params).classId);
+  const { classId } = await params;
+  const { user, classSpace } = await requireMember(classId); // before ANY class data is read
+  const deadlines = await loadItems(classId, { type: "deadline" }); // every course: that is the point of this page
+
   return (
     <main id="main" className="main main--tabs wrap">
-      <ComingSoon title="Workload" stamps={[]}>A view of the busy weeks, where several deadlines land together, will appear here.</ComingSoon>
+      <h1>Workload</h1>
+      <WorkloadView items={deadlines} classStart={classSpace.created_at} viewerId={user.userId} classId={classId} />
     </main>
   );
 }

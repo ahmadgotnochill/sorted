@@ -18,6 +18,10 @@
   --sage: #3f6b50;          /* 5.4:1, study material (darkened from #4f7a5f, which was 4.32 and failed) */
   --marker: #f4c84a;        /* highlighter. Ink on it is 9.0:1 */
 
+  /* Workload heat strip: the highlighter getting heavier. 3 or more deadlines uses --marker itself */
+  --heat-1: #faedc4;
+  --heat-2: #f7da84;
+
   /* Fonts (self-hosted through the @fontsource-variable packages) */
   --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
   --font-body: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

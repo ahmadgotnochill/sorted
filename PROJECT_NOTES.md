@@ -13,7 +13,8 @@ Sorted is a shared semester planner for university students. Class messages (dea
 | 2 | Login, class spaces, invite codes | Done |
 | 3 | Courses inside a class space; create items (Deadline / Announcement / Study Material, link or text note) with the paste-and-confirm flow and chrono-node date detection; persistent "Add item" button | Done (see section 8 for what was and was not tested) |
 | 4 | Unified timeline (filter by type and course); any member confirms (one tap) or corrects an item, with the edit recorded; "confirmed by N" on every item, unconfirmed items highlighted | Done. **Needs `supabase/step4.sql` run once** (see sections 6 and 8) |
-| next | Workload view; personal (private) events; study-material library | Not started |
+| 5 | Workload view: a heat strip of weeks across all courses, heavy weeks (3+ deadlines) circled, tap a week to see its items by course | Built; no SQL. **`next build` and the live site still to be checked** (see section 8) |
+| next | Personal (private) events; study-material library | Not started |
 | next | Email reminders: GitHub Actions schedule, secret-protected route, Brevo, keep-alive | Not started |
 
 The order of the "next" rows follows the proposal; renumber them to match your own plan.
@@ -58,6 +59,12 @@ Carry-overs from the UI/UX review: the persistent "Add item" button and the past
 | An untouched date keeps its **exact stored moment** when someone corrects another field | The form shows the stored time as the viewer's clock reads it; converting that back could shift it by hours if the viewer's time zone differs from the author's, recording a change nobody made. The form tells the server the date/time it first showed, and the server keeps the original instant if they are unchanged (tested from a Los Angeles browser on a Karachi deadline). |
 | `item_confirmations.kind` stays `'confirm'` only; the `'correct'` value in the step 1 schema is unused | Corrections are recorded in the richer `item_edits` table (before/after, note). The old column value is harmless and can be removed later. |
 | `engines.node = 26.x` + `.nvmrc` | Matches your local Node v26.14.0 and Vercel's current default. Vercel reads `engines` from `package.json`. |
+| Workload weeks are **worked out from the data**, not from semester dates | The database has no semester start or end. The strip starts at the earliest of (this week, first deadline, class space created), at most 26 weeks back, and runs to the last deadline, always at least 8 weeks ahead; 16 to 52 weeks in all. Weeks are labelled by their Monday's date, not "Week 7", because a class space may be created mid-semester and a number would then be wrong. No SQL needed. |
+| Weeks run **Monday to Sunday**, on the viewer's clock | A deadline at 1 am on Monday in Karachi is still Sunday in UTC; grouping in the browser (as the timeline does) puts it in the right week. |
+| Heavy = **3 or more deadlines** in one week, all courses together (`HEAVY_AT`) | One constant, so it is easy to change and to test. Only deadlines count; notices and study material are not work that is due. |
+| The strip **wraps** onto several rows instead of scrolling sideways | The whole semester is visible at once on a 360px phone and every week stays at least 44px wide. |
+| Heavy weeks are shown three ways: highlighter fill, dark border and a red pen circle (plus the number) | Colour is never the only signal; screen readers hear "heavy week". |
+| No chart library | CSS grid for the strip and one inline SVG path for the circle. Real `<button>` elements give keyboard and screen-reader support for free. |
 
 ## 4. Architecture
 
@@ -96,6 +103,7 @@ src/lib/trust.js             trustState(): who confirmed, can this viewer confir
 src/lib/timeline.js          filters from the address, day grouping, past/upcoming/posted split (unit-tested)
 src/lib/history.js           turns a stored edit into a readable list (unit-tested)
 src/lib/corrections.js       revision/note checks, database result -> message mapping (unit-tested)
+src/lib/workload.js          week grouping (Monday start), heavy-week rule, strip range, headline sentence (unit-tested)
 src/lib/itemQueries.js       the one SELECT for items (with named profile links), loadItems / loadItem (server-only)
 src/app/actions/auth.js      signup, login, logout (server actions)
 src/app/actions/spaces.js    createClassSpace, joinClassSpace (server actions)
@@ -105,11 +113,12 @@ src/app/actions/reviews.js   confirmItem, correctItem (server actions, requireMe
 src/app/page.js              landing
 src/app/login, signup        auth pages
 src/app/spaces               "Your classes": list + join + create
-src/app/spaces/[classId]     class page (invite ticket, members) + stub tabs: timeline, workload
+src/app/spaces/[classId]     class page (invite ticket, members) + tabs for timeline and workload
 src/app/spaces/[classId]/courses            course list + add-course form
 src/app/spaces/[classId]/courses/[courseId] one course: its items grouped by type
 src/app/spaces/[classId]/add                the paste-and-confirm screen
 src/app/spaces/[classId]/timeline           the unified timeline with type and course filters
+src/app/spaces/[classId]/workload           the heat strip of weeks and the chosen week's deadlines
 src/app/spaces/[classId]/items/[itemId]     one item: confirmations, change history, correction form
 supabase/step4.sql                          step 4 migration (run once in the SQL Editor; safe to run again)
 src/app/join/[code]          invite-link confirm page
@@ -118,6 +127,7 @@ src/components               Header, TabBar, Field, forms, ShareInvite, Stamp, I
                              step 3: AddItemForm (paste-and-confirm), AddCourseForm, AddItemButton (persistent),
                              FormControls (TextArea, Select), ItemList, LocalTime
                              step 4: ItemCard (shared), ConfirmButton, TimelineList, TimelineFilters, ChangeLog, CorrectItemForm
+                             step 5: WorkloadView (ComingSoon is no longer used and can be deleted)
 src/styles                   tokens.css (all design values), base.css (layout), components.css
 tests/                       node:test unit tests (npm test)
 ```
@@ -165,6 +175,12 @@ Done in the build sandbox (Node 22, not 26):
 - Route smoke test against `next start`: redirects for logged-out users, forged cookie rejected, bad class id 404, security headers.
 - 35-check browser test (Chromium via Playwright) of the full flow: validation errors, signup, create class, join by typed code, join by invite link (including login-then-return), join twice, wrong password, duplicate email, 404 for non-members, tap-target sizes, no horizontal scroll at 360/390px, no console errors. It ran against a small **fake Supabase server** I wrote for the test, so it proves our flow logic, not Supabase itself.
 
+### Step 5 testing
+The build sandbox had **no access to the npm registry** this time, so the project's dependencies could not be installed.
+- Unit tests: **15 new** in `tests/workload.test.mjs` (Monday start, ranges across months and years, time-zone week boundary, heavy threshold, course grouping, unconfirmed count, current/past, empty class, strip limits, headline). With the timeline and trust tests they pass under UTC, Asia/Karachi and America/Los_Angeles. Whole suite here: 63 pass; `messageParse` and `token` could not load (their libraries were missing). Expected on your machine: **83 pass**.
+- Browser check: the real `WorkloadView` and CSS, compiled with esbuild and React, with `Link` and the confirm action **replaced by stand-ins** and made-up data (Chromium, Karachi, clock fixed to Wed 9 Dec 2026). At 360, 390 and 1000px: no sideways scroll, no tap target under 44px, no clipped dates, no console errors; tapping and keyboard-selecting weeks works; the chosen week stays chosen after confirming; the empty class looks right. Fallback fonts were used.
+- **NOT tested:** `npm run build`, the workload page inside Next.js, the real confirm action from this screen, real Supabase data, Vercel, real phones.
+
 ### Step 4 testing
 This time the database was **real**: PostgreSQL 16 plus the real PostgREST (the API layer Supabase uses), with your `schema.sql` and `step4.sql` loaded, Supabase's default privileges emulated, and the app talking to it through supabase-js. (Step 3's embed bug slipped through because I had used a hand-made fake; a real database would have caught it.)
 - `npm test`: **68 unit tests** (43 before + 25 new: trust rules, timeline grouping and filters including time zones and the day boundary, history formatting, revision/note checks, message mapping, `isoToWall` round trips). Run under three system time zones: all pass.
@@ -201,6 +217,7 @@ Step 1-2 testing, kept for reference. NOT tested at that time (needs your accoun
 14. **Step 4 limits:** confirmations cannot be withdrawn; there is no one-click "restore the earlier version" (the history shows the old values, so anyone can correct it back); any member can correct any item (accountability comes from the visible history, not from permissions); the timeline loads at most 500 items per class; filtering is by type and course only (there is no "unconfirmed only" filter yet).
 15. The timeline shows "Building your timeline…" for a moment on each load, because grouping by day needs the browser's time zone.
 16. Confirmations are cleared on every correction even for a trivial one (a typo in the title), so classmates may be asked to confirm again. A deliberate, simple rule.
+17. **Step 5 limits:** there are no real semester dates, so empty weeks before the class started using the app may show, and an old class space used for a second semester would still show last semester (up to a year). Every deadline counts as 1, whether it is a small quiz or a final exam. Deadlines older than 26 weeks or beyond the 52-week window are only counted in a line under the strip. The chosen week is forgotten when you leave the page (it goes back to this week). Like the timeline, at most 500 deadlines are loaded.
 
 ## 10. Viva cheat sheet
 - **Why Supabase if you use your own cookie?** Supabase gives us a hosted database and a proper password system (hashing, reset support later). We use it to check the password once; the cookie then proves identity.
@@ -226,9 +243,18 @@ Step 1-2 testing, kept for reference. NOT tested at that time (needs your accoun
 - **What stops two people overwriting each other?** The revision number. The form sends the revision it was looking at; if the item has moved on, the database says "stale" and the person is told to reload, with their text kept. This is called optimistic concurrency.
 - **Functions are not covered by RLS. Can anyone call them?** Not once `step4.sql` has run: it revokes execute from `public`, `anon` and `authenticated` and grants it only to `service_role`. Supabase grants new functions to everyone by default, so this revoke is essential (and tested).
 - **Why does the timeline group by day in the browser?** The server runs on UTC and does not know the student's time zone; 2 am Saturday in Karachi is still Friday in UTC. Filtering stays on the server (query string), which is bookmarkable.
-- **What would you improve first?** Delete and undo for items, the workload view, reminders, and a real usability test of the paste flow with classmates.
+- **How is the workload calculated?** Every deadline in the class is turned into a date on the viewer's clock, then into that week's Monday. Deadlines with the same Monday are counted and grouped by course. Three or more makes the week heavy.
+- **Why is it a pure function?** `buildWorkload(items, { now, tz })` takes the clock and time zone as inputs, so a test can pretend it is any day in any city and always get the same answer.
+- **Why does Sunday need care?** JavaScript numbers Sunday as 0. `(day + 6) % 7` gives the days since Monday, so Sunday goes back six days, not forward one.
+- **Why count in the browser and not with SQL `GROUP BY`?** The database works in UTC and would put some early-morning deadlines in the wrong week. A class has dozens of items, so counting them in the browser costs nothing.
+- **Why draw it by hand?** The strip is a list of buttons laid out with CSS grid; a chart library would add download size and make tap targets and accessibility harder to control.
+- **How is this secured?** The page calls `requireMember()` before reading anything, loads only this class's deadlines, and confirming uses the same checked action as the timeline. No new tables, so no new RLS.
+- **Is "3 deadlines = heavy" accurate?** It is a simple rule that is easy to explain. It ignores how big each task is; a weight per item would be the next improvement.
+- **What would you improve first?** Delete and undo for items, semester dates and task weights for the workload view, reminders, and a real usability test of the paste flow with classmates.
 
 ## 11. Changelog
+- **v0.5.1:** fixed the workload strip ending at the current week when a class had a very old deadline (or nothing left due): old deadlines no longer stretch the strip backwards, and at least 8 weeks ahead are always shown.
+- **v0.5 (step 5):** Workload view replaces the placeholder tab: wrapping heat strip of weeks across all courses, heavy weeks circled, current week marked "Now", past weeks muted, tap a week for its deadlines grouped by course with confirmation state and one-tap confirm; a sentence saying when the next heavy week is; empty states. New `lib/workload.js`, `WorkloadView`, two heat colour tokens, 15 unit tests (83 total). No database changes, no new dependencies.
 - **v0.4 (step 4):** unified timeline (deadlines by day in the viewer's time zone, notices and study material newest first, past deadlines collapsed; filter by type and course through the address); item detail page; one-tap confirm; correct an item with a recorded history (before/after, who, when, note); "Confirmed by N" and highlighted unconfirmed items on the timeline, course page and detail page; revision-based protection against simultaneous edits; new SQL (`step4.sql`: `revision`, `last_edited_by`, `item_edits`, `confirm_item`, `correct_item`); shared `ItemCard`; 25 new unit tests (68 total); tested on a real PostgreSQL + PostgREST for the first time.
 - **v0.3.1:** fixed the course page failing to list items (ambiguous `items` -> `profiles` embed, now `profiles!created_by`); the page now logs the real database error.
 - **v0.3 (step 3):** courses (add + list, any member); course page with items grouped by type; items: Deadline, Announcement, Study material (link or note); paste-and-confirm screen with chrono-node date detection (British dd/mm reading), WhatsApp prefix stripping, link/type/title suggestions, explicit confirm, read-back in words, past-date warning; time-zone-safe storage (browser zone -> UTC on the server); persistent 48px "Add item" button on every class tab; 26 new unit tests (43 total); new dependency `chrono-node`; no database changes.
